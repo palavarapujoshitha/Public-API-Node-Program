@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Movie Search</title>
+</head>
+<body>
+    <h1>Search for a Movie</h1>
+    <form id="movieForm">
+        <input type="text" id="title" name="title" placeholder="Enter movie title" required>
+        <button type="submit">Search</button>
+    </form>
+
+    <div id="result"></div>
+
+    <script>
+document.getElementById('movieForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const title = document.getElementById('title').value.trim();
+  const resultDiv = document.getElementById('result');
+  resultDiv.innerHTML = 'Loading...';
+
+  try {
+    const response = await fetch('/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title }),
+    });
+    const data = await response.json();
+
+    if (response.ok) {
+      resultDiv.innerHTML = `
+        <h2>${data.Title} (${data.Year})</h2>
+        <p><strong>Genre:</strong> ${data.Genre}</p>
+        <p><strong>Plot:</strong> ${data.Plot}</p>
+        <img src="${data.Poster}" alt="Movie Poster" width="200">
+      `;
+    } else {
+      resultDiv.innerHTML = `<p style="color:red;">${data.error}</p>`;
+    }
+  } catch (error) {
+    resultDiv.innerHTML = `<p style="color:red;">Network error. Please try again later.</p>`;
+    console.error('Fetch error:', error);
+  }
+});
+    </script>
+</body>
+</html>
