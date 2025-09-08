@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movie Finder</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Movie Finder</h1>
+        <div class="search-box">
+            <input type="text" id="movie-title" placeholder="Enter movie title...">
+            <button id="search-btn">Search</button>
+        </div>
+        <div id="movie-info" class="movie-info">
+        </div>
+    </div>
+    <script>
+        document.getElementById('search-btn').addEventListener('click', () => {
+            const movieTitle = document.getElementById('movie-title').value;
+            if (movieTitle) {
+                fetch(`/api/movie?title=${encodeURIComponent(movieTitle)}`)
+                    .then(async response => {
+                        const contentType = response.headers.get('content-type');
+                        
+                        if (!response.ok) {
+                            if (contentType && contentType.includes('application/json')) {
+                                const errorData = await response.json();
+                                throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+                            } else {
+                                const errorText = await response.text();
+                                throw new Error(`HTTP error! status: ${response.status}. Server response: ${errorText}`);
+                            }
+                        }
+
+                        if (contentType && contentType.includes('application/json')) {
+                            return response.json();
+                        } else {
+                            const errorText = await response.text();
+                            throw new Error(`Invalid response from server. Expected JSON, but received: ${errorText}`);
+                        }
+                    })
+                    .then(data => {
+                        const movieInfoDiv = document.getElementById('movie-info');
+                        movieInfoDiv.innerHTML = '';
+                        if (data.Response === 'True') {
+                            movieInfoDiv.innerHTML = `
+                                <h2>${data.Title} (${data.Year})</h2>
+                                <div class="movie-details">
+                                    <img src="${data.Poster}" alt="Movie Poster" class="poster">
+                                    <div class="details-text">
+                                        <p><strong>Genre:</strong> ${data.Genre}</p>
+                                        <p><strong>Director:</strong> ${data.Director}</p>
+                                        <p><strong>Actors:</strong> ${data.Actors}</p>
+                                        <p><strong>Plot:</strong> ${data.Plot}</p>
+                                        <p><strong>IMDB Rating:</strong> ${data.imdbRating}</p>
+                                    </div>
+                                </div>
+                            `;
+                        } else {
+                            movieInfoDiv.innerHTML = `<p class="error">${data.Error}</p>`;
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error fetching movie data:', error);
+                        const movieInfoDiv = document.getElementById('movie-info');
+                        movieInfoDiv.innerHTML = `<p class="error">An error occurred while fetching data: ${error.message}</p>`;
+                    });
+            }
+        });
+    </script>
+</body>
+</html>
